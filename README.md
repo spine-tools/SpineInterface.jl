@@ -5,6 +5,11 @@
 
 A package to interact with Spine databases from a Julia session.
 
+>[!IMPORTANT]
+>SpineInterface v1.0.0+ reworked the internal data structures primarily to enable better support for superclasses.
+>While it remains mostly backwards compatible, there are a few things that had to be changed, listed [here](https://github.com/spine-tools/SpineInterface.jl/releases/tag/v1.0.0).
+>Any developments or fixes on the older versions should go to the [`v0.x` branch](https://github.com/spine-tools/SpineInterface.jl/tree/v0.x).
+
 ## Compatibility
 
 This package supports Julia Long-term support (LTS) up to version 1.x
