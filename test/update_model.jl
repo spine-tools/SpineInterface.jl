@@ -344,6 +344,41 @@ function _test_expression_bounds()
 	end
 end
 
+function _test_composite_call_upd()
+	@testset "composite call upd" begin
+		# A product of a daily time series and one that only changes every 5 years,
+		# e.g. availability factor times number of units.
+		t0 = DateTime(2000, 1, 1)
+		fast_pval = parameter_value(TimeSeries([t0 + Day(k) for k in 0:9], collect(1.0:10.0), false, false))
+		slow_pval = parameter_value(TimeSeries([t0, t0 + Year(5)], [2.0, 3.0], false, false))
+		@testset "variable bound, $order" for order in (:fast_first, :slow_first)
+			m = Model()
+			x = @variable(m)
+			t = TimeSlice(t0, t0 + Day(1))
+			fast = Call(fast_pval, (t=t,), (:fast, (;)))
+			slow = Call(slow_pval, (t=t,), (:slow, (;)))
+			set_upper_bound(x, order == :fast_first ? fast * slow : slow * fast)
+			@test upper_bound(x) == 2
+			@testset for k in 1:9
+				roll!(t, Day(1))
+				@test upper_bound(x) == 2 * (k + 1)
+			end
+		end
+		@testset "updates only when a factor changes" begin
+			# The fast factor now changes every two days
+			fast2_pval = parameter_value(TimeSeries([t0 + Day(k) for k in 0:2:8], collect(1.0:5.0), false, false))
+			t = TimeSlice(t0, t0 + Day(1))
+			call = Call(fast2_pval, (t=t,), (:fast, (;))) * Call(slow_pval, (t=t,), (:slow, (;)))
+			upd = _TestUpdate(call)
+			@test realize(call, upd) == 2
+			for _k in 1:8
+				roll!(t, Day(1))
+			end
+			@test upd.values == [4.0, 6.0, 8.0, 10.0]
+		end
+	end
+end
+
 function _is_constraint_equal(con1, con2)
 	con1.func == con2.func
 	con1.set == con2.set
@@ -358,4 +393,5 @@ end
 	_test_update_range_constraint()
 	_test_variable_bounds()
 	_test_expression_bounds()
+	_test_composite_call_upd()
 end

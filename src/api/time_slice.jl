@@ -157,6 +157,12 @@ function roll!(t::TimeSlice, forward::Union{Period,Dates.CompoundPeriod}; return
             t.updates[upd] = timeout
         end
     end
+    # Unregister the updates that are due, as they register their new timeouts when called.
+    # Otherwise the expired timeout would remain the smallest one, and they would be called on every roll.
+    # Roll hooks are plain functions that don't register themselves again, so they are kept.
+    for upd in updates
+        upd isa AbstractUpdate && delete!(t.updates, upd)
+    end
     if return_updates
         updates
     else
