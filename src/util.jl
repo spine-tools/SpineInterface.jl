@@ -204,8 +204,15 @@ function _refresh_metadata!(pval::ParameterValue)
     merge!(pval.metadata, _parameter_value_metadata(pval.value))
 end
 
+"""
+Register `upd` to be called once `t` has rolled by `timeout`.
+
+If `upd` is already registered in `t`, keep the smallest timeout: an update may depend on several parameters,
+e.g. the product of a daily time series and one that changes every few years, and it needs calling as soon as
+any of them changes - not only when the last one evaluated changes.
+"""
 function _add_update!(t::TimeSlice, timeout, upd)
-    t.updates[upd] = timeout
+    t.updates[upd] = min(timeout, get(t.updates, upd, timeout))
 end
 
 function _append_relationships!(rc, rels)
