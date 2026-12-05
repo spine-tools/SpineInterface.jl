@@ -3024,11 +3024,6 @@
         ],
         [
             "output",
-            "mp_objective_lowerbound",
-            null
-        ],
-        [
-            "output",
             "node_injection",
             null
         ],
